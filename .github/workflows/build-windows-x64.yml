@@ -5,6 +5,11 @@ on:
     branches:
       - build/windows-x64
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to stamp into the build (default: 0.23.2)"
+        type: string
+        default: "0.23.2"
 
 permissions:
   contents: read
@@ -52,12 +57,19 @@ jobs:
         with:
           key: build-windows-x64
 
+      - name: Apply version override
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version || '0.23.2' }}
+        run: cargo xtask version set "$VERSION"
+
       - name: Install WiX
         uses: storytold/craft-common-actions/actions/install-wix@main
 
       - name: Build and package Windows x86-64
         shell: pwsh
         env:
+          PDFCRAFT_VERSION: ${{ inputs.version || '0.23.2' }}
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: ./packaging/windows/package.ps1 -Arch x64
